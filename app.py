@@ -1,6 +1,7 @@
 """
 Analisador de Processos Administrativos — SEG/TJDFT
 Lê PDFs de processos SEI, gera resumo estruturado e PDF executivo para download.
+Inclui suporte a plugins para análises especializadas adicionais.
 """
 
 import base64
@@ -12,6 +13,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from pdf_generator import generate_executive_pdf, make_filename, parse_analysis
+from plugins import AVAILABLE_PLUGINS
 
 load_dotenv()
 
@@ -176,15 +178,34 @@ def _run_analysis(pdf_base64: str) -> str:
 
 # ── Interface principal ───────────────────────────────────────────────────────
 
+_PLUGIN_REGISTRY = {p.name: p for p in AVAILABLE_PLUGINS}
+_MODE_SEI = "Analisador de Processos"
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Analisador de Processos — SEG/TJDFT",
         page_icon="⚖️",
         layout="wide",
-        initial_sidebar_state="collapsed",
+        initial_sidebar_state="expanded",
     )
 
-    # Cabeçalho
+    # Sidebar — mode selector
+    with st.sidebar:
+        st.header("Modo de operação")
+        mode = st.radio(
+            "Selecione",
+            [_MODE_SEI] + list(_PLUGIN_REGISTRY.keys()),
+            label_visibility="collapsed",
+        )
+
+    # Route to plugin
+    if mode != _MODE_SEI:
+        plugin = _PLUGIN_REGISTRY[mode]()
+        plugin.render()
+        return
+
+    # ── Existing SEI PDF analyser ─────────────────────────────────────────────
     st.title("Analisador de Processos Administrativos")
     st.caption(
         "Secretaria-Geral — SEG/TJDFT  |  Sistema integrado ao SEI"
